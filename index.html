@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GeT Energy — PPE Manager</title>
+<style>
+:root {
+  --bg:#0D1117; --surface:#161B22; --surface2:#1C2333; --surface3:#243044;
+  --blue:#3B82F6; --blue2:#1D4ED8; --green:#22C55E; --amber:#F59E0B;
+  --red:#EF4444; --orange:#F97316; --purple:#A855F7; --cyan:#06B6D4;
+  --muted:#6B7280; --text:#F0F6FC; --textDim:#8B949E; --border:#30363D;
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mono:'SF Mono','Fira Code',monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+body{display:flex;flex-direction:column}
+#app{flex:1;overflow:hidden;position:relative}
+.screen{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;display:none;flex-direction:column;padding-bottom:80px}
+.screen.active{display:flex}
+#nav{height:64px;background:var(--surface);border-top:1px solid var(--border);display:flex;position:relative;z-index:100;flex-shrink:0}
+.nav-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:var(--muted);cursor:pointer;font-size:10px;font-family:var(--font);transition:color 0.2s;padding:4px 0}
+.nav-btn.active{color:var(--blue)}
+.nav-btn svg{width:22px;height:22px}
+.nav-badge{position:absolute;top:6px;right:calc(50% - 18px);background:var(--red);color:white;font-size:9px;font-weight:700;border-radius:9px;padding:1px 5px;min-width:16px;text-align:center}
+.screen-header{padding:16px 16px 8px;flex-shrink:0}
+.screen-title{font-size:22px;font-weight:700}
+.screen-sub{font-size:13px;color:var(--muted);margin-top:2px}
+.section-label{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.2px;padding:10px 16px 4px}
+.card{background:var(--surface);border-radius:14px;padding:16px;margin:0 16px 12px;border:1px solid var(--border)}
+.card-title{font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:12px}
+.divider{height:1px;background:var(--border);margin:8px 16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 20px;border-radius:12px;border:none;font-size:15px;font-weight:600;cursor:pointer;font-family:var(--font);transition:opacity .15s,transform .1s;width:100%}
+.btn:active{transform:scale(0.97);opacity:.85}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-green{background:var(--green);color:#000}
+.btn-amber{background:var(--amber);color:#000}
+.btn-red{background:var(--red);color:#fff}
+.btn-ghost{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.btn-ghost-blue{background:transparent;color:var(--blue);border:1px solid var(--blue)}
+.btn-sm{padding:8px 14px;font-size:13px;border-radius:8px}
+.form-group{margin-bottom:14px}
+.form-label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px;display:block}
+.form-input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:16px;font-family:var(--font);padding:12px 14px;outline:none}
+.form-input:focus{border-color:var(--blue)}
+.form-select{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:10px;color:var(--text);font-size:16px;font-family:var(--font);padding:12px 14px;outline:none;-webkit-appearance:none}
+.form-select:focus{border-color:var(--blue)}
+textarea.form-input{min-height:80px;resize:vertical}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:200;display:none;align-items:flex-end}
+.modal-overlay.open{display:flex}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;width:100%;max-height:92vh;overflow-y:auto;padding:20px 16px 40px}
+.modal-handle{width:40px;height:4px;background:var(--border);border-radius:2px;margin:0 auto 20px}
+.modal-title{font-size:20px;font-weight:700;margin-bottom:16px}
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 16px;margin-bottom:14px}
+.metric-tile{background:var(--surface);border-radius:12px;padding:14px;border:1px solid var(--border)}
+.metric-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+.metric-value{font-size:28px;font-weight:800;font-family:var(--mono);line-height:1}
+.metric-unit{font-size:12px;color:var(--muted);margin-top:2px}
+.alert-card{border-radius:12px;padding:12px 14px;margin:0 16px 8px;display:flex;align-items:center;gap:10px;border:1px solid}
+.alert-red{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:var(--red)}
+.alert-amber{background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.3);color:var(--amber)}
+.alert-green{background:rgba(34,197,94,.1);border-color:rgba(34,197,94,.3);color:var(--green)}
+.tag{display:inline-flex;align-items:center;font-size:11px;font-weight:600;padding:3px 8px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+.tag-blue{background:rgba(59,130,246,.15);color:var(--blue)}
+.tag-green{background:rgba(34,197,94,.15);color:var(--green)}
+.tag-red{background:rgba(239,68,68,.15);color:var(--red)}
+.tag-amber{background:rgba(245,158,11,.15);color:var(--amber)}
+.tag-muted{background:var(--surface2);color:var(--muted)}
+.tag-purple{background:rgba(168,85,247,.15);color:var(--purple)}
+.filter-row{display:flex;gap:8px;overflow-x:auto;padding:0 16px 10px;scrollbar-width:none}
+.filter-row::-webkit-scrollbar{display:none}
+.filter-pill{flex-shrink:0;padding:6px 14px;border-radius:20px;border:1px solid var(--border);background:var(--surface2);color:var(--textDim);font-size:13px;cursor:pointer;white-space:nowrap;transition:all .2s}
+.filter-pill.active{background:var(--blue);color:#fff;border-color:var(--blue);font-weight:600}
+.list-item{background:var(--surface);border-radius:12px;margin:0 16px 8px;padding:14px;border:1px solid var(--border);display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:border-color .2s}
+.list-item:active{border-color:var(--blue)}
+.list-item-icon{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+.list-item-body{flex:1;min-width:0}
+.list-item-title{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-item-sub{font-size:12px;color:var(--muted);margin-top:2px}
+.list-item-right{text-align:right;flex-shrink:0}
+.stock-bar{height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;margin-top:6px}
+.stock-bar-fill{height:100%;border-radius:3px;transition:width .5s}
+.row-btns{display:flex;gap:8px;padding:0 16px;margin-bottom:10px}
+.row-btns .btn{flex:1}
+.bar-chart{display:flex;flex-direction:column;gap:8px}
+.bar-row{display:flex;align-items:center;gap:8px}
+.bar-label{font-size:11px;color:var(--textDim);width:80px;flex-shrink:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar-track{flex:1;height:22px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:11px;font-weight:700;color:rgba(0,0,0,.8);transition:width .8s ease;min-width:2px}
+.bar-val{font-size:11px;color:var(--textDim);font-family:var(--mono);width:55px;flex-shrink:0;text-align:right}
+.check-toggle{display:flex;gap:8px}
+.check-toggle button{flex:1;padding:10px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:14px;cursor:pointer;font-family:var(--font);transition:all .2s}
+.check-toggle button.yes{background:var(--green);color:#000;border-color:var(--green)}
+.check-toggle button.no{background:var(--red);color:#fff;border-color:var(--red)}
+.ppe-select-item{display:flex;align-items:center;gap:10px;padding:12px;background:var(--surface2);border-radius:10px;margin-bottom:8px;border:1px solid transparent;cursor:pointer;transition:border-color .2s}
+.ppe-select-item.selected{border-color:var(--blue);background:rgba(59,130,246,.08)}
+.qty-ctrl{display:flex;align-items:center;gap:8px}
+.qty-btn{width:30px;height:30px;border-radius:8px;border:1px solid var(--border);background:var(--surface3);color:var(--text);font-size:18px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.qty-num{font-size:16px;font-weight:700;min-width:24px;text-align:center;font-family:var(--mono)}
+::-webkit-scrollbar{width:4px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+@keyframes slideUp{from{transform:translateY(20px);opacity:0}to{transform:translateY(0);opacity:1}}
+.slide-up{animation:slideUp .25s ease}
+.sticky-btn{position:sticky;bottom:80px;padding:12px 16px;background:linear-gradient(to top,var(--bg) 60%,transparent);z-index:10}
+#sync-toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--surface2);border:1px solid var(--border);border-radius:20px;padding:6px 16px;font-size:12px;z-index:999;opacity:0;transition:opacity .4s;white-space:nowrap;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- ════ HOME ════ -->
+<div class="screen active" id="screen-home">
+  <div class="screen-header" style="display:flex;justify-content:space-between;align-items:flex-start">
+    <div>
+      <div class="screen-title">🦺 PPE Manager</div>
+      <div class="screen-sub">GeT Energy (Pty) Ltd</div>
+    </div>
+    <div id="home-date" style="font-size:12px;color:var(--muted);padding-top:6px;text-align:right"></div>
+  </div>
+  <div class="metric-grid" id="home-metrics"></div>
+  <div class="section-label">⚠️ Stock Alerts</div>
+  <div id="home-alerts"></div>
+  <div class="section-label">Recent Issues</div>
+  <div id="home-recent"></div>
+</div>
+
+<!-- ════ ISSUE PPE ════ -->
+<div class="screen" id="screen-issue">
+  <div class="screen-header">
+    <div class="screen-title">Issue PPE</div>
+    <div class="screen-sub">Select employee and items</div>
+  </div>
+  <!-- Step 1: Employee -->
+  <div id="issue-step-1">
+    <div class="section-label">Step 1 — Select Employee</div>
+    <div style="padding:0 16px;margin-bottom:10px">
+      <input class="form-input" id="issue-emp-search" placeholder="🔍 Search employee name..." oninput="filterIssueEmployees(this.value)">
+    </div>
+    <div class="filter-row" id="issue-dept-filter"></div>
+    <div id="issue-emp-list"></div>
+  </div>
+  <!-- Step 2: PPE Items -->
+  <div id="issue-step-2" style="display:none">
+    <div class="section-label">Step 2 — Employee</div>
+    <div class="card" id="issue-emp-card"></div>
+    <div class="section-label">Step 3 — Select PPE Items</div>
+    <div class="filter-row" id="issue-cat-filter"></div>
+    <div id="issue-ppe-list" style="padding:0 16px"></div>
+    <div class="section-label">Step 4 — Issued By</div>
+    <div style="padding:0 16px;margin-bottom:10px">
+      <input class="form-input" id="issue-issued-by" placeholder="Your name...">
+    </div>
+    <div class="row-btns">
+      <button class="btn btn-ghost" onclick="issueGoBack()">← Back</button>
+      <button class="btn btn-blue" onclick="submitIssue()">✅ Submit Issue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════ STOCK ════ -->
+<div class="screen" id="screen-stock">
+  <div class="screen-header" style="display:flex;justify-content:space-between;align-items:center">
+    <div>
+      <div class="screen-title">Stock</div>
+      <div class="screen-sub" id="stock-sub"></div>
+    </div>
+    <button class="btn btn-ghost-blue btn-sm" style="width:auto" onclick="openStockTakeModal()">📋 Stock Take</button>
+  </div>
+  <div class="filter-row" id="stock-cat-filter"></div>
+  <div id="stock-list"></div>
+</div>
+
+<!-- ════ REPORTS ════ -->
+<div class="screen" id="screen-reports">
+  <div class="screen-header">
+    <div class="screen-title">Reports</div>
+    <div class="screen-sub">Usage, costs & trends</div>
+  </div>
+  <div class="filter-row" id="report-period-filter">
+    <div class="filter-pill active" onclick="setReportPeriod(this,'30')" data-p="30">Last 30 days</div>
+    <div class="filter-pill" onclick="setReportPeriod(this,'90')" data-p="90">Last 90 days</div>
+    <div class="filter-pill" onclick="setReportPeriod(this,'365')" data-p="365">This Year</div>
+    <div class="filter-pill" onclick="setReportPeriod(this,'all')" data-p="all">All Time</div>
+  </div>
+  <div id="report-content"></div>
+</div>
+
+<!-- ════ ADMIN ════ -->
+<div class="screen" id="screen-admin">
+  <div class="screen-header">
+    <div class="screen-title">Admin</div>
+    <div class="screen-sub">Manage all settings & data</div>
+  </div>
+
+  <!-- Server -->
+  <div class="section-label">🌐 Server</div>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:14px;font-weight:600">Railway URL</div>
+      <span id="admin-srv-status" style="font-size:11px;color:var(--muted)">● Not set</span>
+    </div>
+    <input class="form-input" id="admin-srv-url" placeholder="https://ppe-server.up.railway.app" style="margin-bottom:10px;font-size:14px">
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-blue btn-sm" style="flex:1" onclick="adminSaveServer()">Save</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="adminTestServer()">Test</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="adminPull()">⬇ Pull</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="adminPush()">⬆ Push</button>
+    </div>
+  </div>
+
+  <!-- Unit Processes -->
+  <div class="section-label">🏭 Unit Processes</div>
+  <div class="card">
+    <div id="admin-units-list" style="margin-bottom:10px"></div>
+    <div style="display:flex;gap:8px">
+      <input class="form-input" id="admin-new-unit" placeholder="e.g. Ball Mill" style="flex:1">
+      <button class="btn btn-blue btn-sm" style="width:auto;padding:8px 14px" onclick="adminAddUnit()">Add</button>
+    </div>
+  </div>
+
+  <!-- Employees -->
+  <div class="section-label">👷 Employees</div>
+  <div class="card">
+    <div id="admin-emp-list" style="margin-bottom:10px;max-height:200px;overflow-y:auto"></div>
+    <button class="btn btn-blue btn-sm" onclick="openAddEmployeeModal()">+ Add Employee</button>
+  </div>
+
+  <!-- PPE Items -->
+  <div class="section-label">🦺 PPE Items</div>
+  <div class="card">
+    <div id="admin-ppe-list" style="margin-bottom:10px;max-height:200px;overflow-y:auto"></div>
+    <button class="btn btn-blue btn-sm" onclick="openAddPPEModal()">+ Add PPE Item</button>
+  </div>
+
+  <!-- Suppliers -->
+  <div class="section-label">🚚 Suppliers</div>
+  <div class="card">
+    <div id="admin-supplier-list" style="margin-bottom:10px;max-height:200px;overflow-y:auto"></div>
+    <button class="btn btn-blue btn-sm" onclick="openAddSupplierModal()">+ Add Supplier</button>
+  </div>
+
+  <!-- Stock Receipt -->
+  <div class="section-label">📥 Receive Stock</div>
+  <div class="card">
+    <div style="color:var(--muted);font-size:13px;margin-bottom:10px">Record incoming PPE stock from a supplier</div>
+    <button class="btn btn-ghost-blue btn-sm" onclick="openReceiveStockModal()">+ Receive Stock</button>
+  </div>
+
+  <!-- Data -->
+  <div class="section-label">💾 Data</div>
+  <div class="card">
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="exportData()">📥 Export</button>
+      <button class="btn btn-ghost btn-sm" style="flex:1" onclick="importData()">📤 Import</button>
+    </div>
+  </div>
+  <div style="height:20px"></div>
+</div>
+
+</div><!-- /app -->
+
+<nav id="nav">
+  <button class="nav-btn active" id="nav-home" onclick="navigate('home')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+    Home
+  </button>
+  <button class="nav-btn" id="nav-issue" onclick="navigate('issue')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+    Issue PPE
+    <span class="nav-badge" id="issue-badge" style="display:none"></span>
+  </button>
+  <button class="nav-btn" id="nav-stock" onclick="navigate('stock')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+    Stock
+    <span class="nav-badge" id="stock-badge" style="display:none"></span>
+  </button>
+  <button class="nav-btn" id="nav-reports" onclick="navigate('reports')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+    Reports
+  </button>
+  <button class="nav-btn" id="nav-admin" onclick="navigate('admin')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+    Admin
+  </button>
+</nav>
+
+<!-- ═══════════ MODALS ═══════════ -->
+
+<!-- Add Employee -->
+<div class="modal-overlay" id="modal-add-employee">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="emp-modal-title">Add Employee</div>
+    <input type="hidden" id="emp-edit-id">
+    <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="emp-name" placeholder="e.g. John Smith"></div>
+    <div class="form-group"><label class="form-label">Employee Number</label><input class="form-input" id="emp-number" placeholder="e.g. EMP001" inputmode="text"></div>
+    <div class="form-group"><label class="form-label">Unit Process / Department</label><select class="form-select" id="emp-unit"></select></div>
+    <div class="form-group"><label class="form-label">Designation / Role</label><input class="form-input" id="emp-designation" placeholder="e.g. Operator, Supervisor..."></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-employee')">Cancel</button>
+      <button class="btn btn-blue" onclick="saveEmployee()">Save Employee</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add PPE Item -->
+<div class="modal-overlay" id="modal-add-ppe">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="ppe-modal-title">Add PPE Item</div>
+    <input type="hidden" id="ppe-edit-id">
+    <div class="form-group"><label class="form-label">Item Name</label><input class="form-input" id="ppe-name" placeholder="e.g. Safety Helmet"></div>
+    <div class="form-group"><label class="form-label">Category</label>
+      <select class="form-select" id="ppe-category">
+        <option value="Head">Head Protection</option>
+        <option value="Eye">Eye Protection</option>
+        <option value="Hearing">Hearing Protection</option>
+        <option value="Respiratory">Respiratory Protection</option>
+        <option value="Hand">Hand Protection</option>
+        <option value="Foot">Foot Protection</option>
+        <option value="Body">Body / Clothing</option>
+        <option value="High-Vis">High-Visibility</option>
+        <option value="Fall">Fall Protection</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Specification / Description</label><textarea class="form-input" id="ppe-spec" placeholder="e.g. SANS 1397 compliant, Class E, white..."></textarea></div>
+    <div class="form-group"><label class="form-label">Unit of Issue</label>
+      <select class="form-select" id="ppe-unit">
+        <option value="each">Each</option><option value="pair">Pair</option><option value="box">Box</option><option value="pack">Pack</option><option value="set">Set</option>
+      </select>
+    </div>
+    <div class="form-group"><label class="form-label">Unit Cost (ZAR)</label><input class="form-input" id="ppe-cost" type="number" placeholder="0.00" inputmode="decimal" step="0.01"></div>
+    <div class="form-group"><label class="form-label">Minimum Stock Level</label><input class="form-input" id="ppe-min-stock" type="number" placeholder="e.g. 20" inputmode="numeric"></div>
+    <div class="form-group"><label class="form-label">Current Stock (on hand now)</label><input class="form-input" id="ppe-current-stock" type="number" placeholder="e.g. 50" inputmode="numeric"></div>
+    <div class="form-group"><label class="form-label">Preferred Supplier</label><select class="form-select" id="ppe-supplier"><option value="">— None —</option></select></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-ppe')">Cancel</button>
+      <button class="btn btn-blue" onclick="savePPEItem()">Save Item</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Supplier -->
+<div class="modal-overlay" id="modal-add-supplier">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="sup-modal-title">Add Supplier</div>
+    <input type="hidden" id="sup-edit-id">
+    <div class="form-group"><label class="form-label">Company Name</label><input class="form-input" id="sup-name" placeholder="e.g. Safety First SA"></div>
+    <div class="form-group"><label class="form-label">Contact Person</label><input class="form-input" id="sup-contact" placeholder="e.g. Jane Doe"></div>
+    <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="sup-phone" type="tel" placeholder="e.g. 021 555 1234" inputmode="tel"></div>
+    <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="sup-email" type="email" placeholder="orders@supplier.co.za" inputmode="email"></div>
+    <div class="form-group"><label class="form-label">Address</label><textarea class="form-input" id="sup-address" placeholder="Street, City, Province, Code"></textarea></div>
+    <div class="form-group"><label class="form-label">Notes</label><textarea class="form-input" id="sup-notes" placeholder="Payment terms, lead times, etc."></textarea></div>
+    <div style="display:flex;gap:8px;margin-top:8px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-add-supplier')">Cancel</button>
+      <button class="btn btn-blue" onclick="saveSupplier()">Save Supplier</button>
+    </div>
+  </div>
+</div>
+
+<!-- Receive Stock Modal -->
+<div class="modal-overlay" id="modal-receive-stock">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Receive Stock</div>
+    <div class="form-group"><label class="form-label">Supplier</label><select class="form-select" id="recv-supplier"><option value="">— Select —</option></select></div>
+    <div class="form-group"><label class="form-label">Invoice / Delivery Note #</label><input class="form-input" id="recv-invoice" placeholder="e.g. INV-2026-001"></div>
+    <div class="form-group"><label class="form-label">Received By</label><input class="form-input" id="recv-by" placeholder="Your name"></div>
+    <div id="recv-items-list" style="margin-bottom:10px"></div>
+    <button class="btn btn-ghost btn-sm" style="margin-bottom:12px" onclick="addReceiveItem()">+ Add Item</button>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-receive-stock')">Cancel</button>
+      <button class="btn btn-green" onclick="submitReceiveStock()">Receive Stock ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stock Take Modal -->
+<div class="modal-overlay" id="modal-stock-take">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Stock Take</div>
+    <div class="form-group"><label class="form-label">Conducted By</label><input class="form-input" id="st-conducted-by" placeholder="Your name"></div>
+    <div class="form-group"><label class="form-label">Notes</label><input class="form-input" id="st-notes" placeholder="Any discrepancies or comments..."></div>
+    <div id="st-items-list" style="margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-stock-take')">Cancel</button>
+      <button class="btn btn-amber" onclick="submitStockTake()">Submit Stock Take</button>
+    </div>
+  </div>
+</div>
+
+<!-- Issue Detail Modal -->
+<div class="modal-overlay" id="modal-issue-detail">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title">Issue Record</div>
+    <div id="issue-detail-body"></div>
+    <button class="btn btn-ghost" style="margin-top:12px" onclick="closeModal('modal-issue-detail')">Close</button>
+  </div>
+</div>
+
+<!-- PPE Item Detail Modal -->
+<div class="modal-overlay" id="modal-ppe-detail">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="ppe-detail-name"></div>
+    <div id="ppe-detail-body"></div>
+    <div style="display:flex;gap:8px;margin-top:12px">
+      <button class="btn btn-ghost" onclick="closeModal('modal-ppe-detail')">Close</button>
+      <button class="btn btn-ghost-blue" id="ppe-detail-edit-btn">✏️ Edit</button>
+    </div>
+  </div>
+</div>
+
+<div id="sync-toast"></div>
+
+<script>
+// ════════════════════════════════════
+//  GeT Energy PPE Management System
+// ════════════════════════════════════
+
+const PPE_CATEGORIES = ['Head','Eye','Hearing','Respiratory','Hand','Foot','Body','High-Vis','Fall','Other'];
+const CAT_EMOJI = {Head:'⛑️',Eye:'🥽',Hearing:'🔇',Respiratory:'😷',Hand:'🧤',Foot:'👢',Body:'🦺','High-Vis':'🟡',Fall:'🪝',Other:'📦'};
+const CAT_COLORS = {Head:'#F59E0B',Eye:'#3B82F6',Hearing:'#A855F7',Respiratory:'#06B6D4',Hand:'#22C55E',Foot:'#F97316',Body:'#EF4444','High-Vis':'#FBBF24',Fall:'#8B5CF6',Other:'#6B7280'};
+
+// ── DB ──
+function genId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function getDB(){
+  try{ return JSON.parse(localStorage.getItem('ppe_db'))||{employees:[],unitProcesses:[],ppeItems:[],suppliers:[],issues:[],stockTakes:[],stockReceipts:[]}; }
+  catch(e){ return {employees:[],unitProcesses:[],ppeItems:[],suppliers:[],issues:[],stockTakes:[],stockReceipts:[]}; }
+}
+function saveDB(db){ localStorage.setItem('ppe_db',JSON.stringify(db)); scheduleSyncToServer(); }
+
+// ── STATE ──
+let currentScreen = 'home';
+let issueSelectedEmp = null;
+let issueSelectedItems = {}; // ppeItemId -> {qty, oldReturned}
+let issueCatFilter = 'all';
+let issueDeptFilter = 'all';
+let stockCatFilter = 'all';
+let reportPeriod = 30;
+let receiveItemCount = 0;
+
+// ── NAVIGATE ──
+function navigate(screen){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('screen-'+screen).classList.add('active');
+  document.getElementById('nav-'+screen).classList.add('active');
+  currentScreen = screen;
+  if(screen==='home') renderHome();
+  if(screen==='issue') renderIssueScreen();
+  if(screen==='stock') renderStock();
+  if(screen==='reports') renderReports();
+  if(screen==='admin') renderAdmin();
+}
+
+function fmtDate(iso){ if(!iso) return '—'; const d=new Date(iso); return d.toLocaleDateString('en-ZA',{day:'2-digit',month:'short',year:'2-digit'}); }
+function fmtDateTime(iso){ if(!iso) return '—'; const d=new Date(iso); return d.toLocaleDateString('en-ZA',{day:'2-digit',month:'short'})+' '+d.toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'}); }
+function fmtCost(n){ return 'R '+Number(n||0).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+
+// ═══════════ HOME ═══════════
+function renderHome(){
+  const db = getDB();
+  document.getElementById('home-date').textContent = new Date().toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+
+  // Metrics
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  const monthIssues = db.issues.filter(i=>new Date(i.timestamp)>=monthStart);
+  const monthCost = monthIssues.reduce((a,iss)=>a+issueTotal(iss,db),0);
+  const lowStock = db.ppeItems.filter(p=>currentStock(p.id,db)<=(p.minStock||0));
+  const totalItems = db.ppeItems.length;
+
+  document.getElementById('home-metrics').innerHTML = `
+    <div class="metric-tile"><div class="metric-label">Issues This Month</div><div class="metric-value" style="color:var(--blue)">${monthIssues.length}</div></div>
+    <div class="metric-tile"><div class="metric-label">Month Cost</div><div class="metric-value" style="color:var(--amber);font-size:20px">${fmtCost(monthCost)}</div></div>
+    <div class="metric-tile"><div class="metric-label">PPE Items</div><div class="metric-value" style="color:var(--green)">${totalItems}</div></div>
+    <div class="metric-tile"><div class="metric-label">Low Stock Alerts</div><div class="metric-value" style="color:${lowStock.length?'var(--red)':'var(--green)'}">${lowStock.length}</div></div>`;
+
+  // Alerts
+  const alertEl = document.getElementById('home-alerts');
+  if(!lowStock.length){
+    alertEl.innerHTML='<div class="alert-card alert-green"><span>✅</span><span style="font-size:13px">All stock levels are adequate</span></div>';
+  } else {
+    alertEl.innerHTML = lowStock.map(p=>{
+      const cur = currentStock(p.id,db);
+      const isOut = cur<=0;
+      return `<div class="alert-card ${isOut?'alert-red':'alert-amber'}" onclick="navigate('stock')">
+        <span style="font-size:18px">${isOut?'🚨':'⚠️'}</span>
+        <div style="flex:1"><div style="font-size:13px;font-weight:600">${p.name}</div><div style="font-size:11px;opacity:.8">Stock: ${cur} ${p.unit||'each'} · Min: ${p.minStock||0}</div></div>
+        <span style="font-size:11px;font-weight:700">${isOut?'OUT OF STOCK':'LOW'}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // Recent issues
+  const recent = [...db.issues].sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp)).slice(0,5);
+  const recentEl = document.getElementById('home-recent');
+  if(!recent.length){ recentEl.innerHTML='<div style="padding:16px;color:var(--muted);text-align:center">No issues recorded yet</div>'; return; }
+  recentEl.innerHTML = recent.map(iss=>{
+    const emp = db.employees.find(e=>e.id===iss.employeeId);
+    const total = issueTotal(iss,db);
+    return `<div class="list-item slide-up" onclick="openIssueDetail('${iss.id}')">
+      <div class="list-item-icon" style="background:rgba(59,130,246,.1);color:var(--blue)">👷</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${emp?emp.name:'Unknown'}</div>
+        <div class="list-item-sub">${emp?emp.unitProcess:''} · ${iss.items.length} item(s) · ${fmtDateTime(iss.timestamp)}</div>
+      </div>
+      <div class="list-item-right"><div style="font-size:13px;font-weight:700;color:var(--amber)">${fmtCost(total)}</div></div>
+    </div>`;
+  }).join('');
+
+  // Badge updates
+  document.getElementById('stock-badge').style.display = lowStock.length?'':'none';
+  document.getElementById('stock-badge').textContent = lowStock.length||'';
+}
+
+function issueTotal(iss, db){
+  return (iss.items||[]).reduce((a,it)=>{
+    const p=db.ppeItems.find(x=>x.id===it.ppeItemId);
+    return a+(p?((p.unitCost||0)*it.qty):0);
+  },0);
+}
+
+function currentStock(ppeItemId, db){
+  const item = db.ppeItems.find(p=>p.id===ppeItemId);
+  if(!item) return 0;
+  let stock = item.currentStock||0;
+  // Add receipts
+  (db.stockReceipts||[]).forEach(r=>{
+    (r.items||[]).forEach(it=>{ if(it.ppeItemId===ppeItemId) stock+=it.qty; });
+  });
+  // Subtract issues (not returned)
+  (db.issues||[]).forEach(iss=>{
+    (iss.items||[]).forEach(it=>{ if(it.ppeItemId===ppeItemId) stock-=it.qty; });
+  });
+  // Stock take overrides
+  const takes = [...(db.stockTakes||[])].filter(t=>(t.items||[]).find(it=>it.ppeItemId===ppeItemId)).sort((a,b)=>new Date(b.timestamp)-new Date(a.timestamp));
+  if(takes.length){
+    const lastTake = takes[0];
+    const takeItem = lastTake.items.find(it=>it.ppeItemId===ppeItemId);
+    if(takeItem && takeItem.counted!=null){
+      // Reset to stock take count + receipts after take - issues after take
+      const takeDate = new Date(lastTake.timestamp);
+      let s = takeItem.counted;
+      (db.stockReceipts||[]).filter(r=>new Date(r.timestamp)>takeDate).forEach(r=>{
+        (r.items||[]).forEach(it=>{ if(it.ppeItemId===ppeItemId) s+=it.qty; });
+      });
+      (db.issues||[]).filter(iss=>new Date(iss.timestamp)>takeDate).forEach(iss=>{
+        (iss.items||[]).forEach(it=>{ if(it.ppeItemId===ppeItemId) s-=it.qty; });
+      });
+      return Math.max(0,s);
+    }
+  }
+  return Math.max(0,Math.round(stock*100)/100);
+}
+
+// ═══════════ ISSUE SCREEN ═══════════
+function renderIssueScreen(){
+  issueSelectedEmp = null;
+  issueSelectedItems = {};
+  document.getElementById('issue-step-1').style.display='';
+  document.getElementById('issue-step-2').style.display='none';
+  renderIssueEmployeeList();
+  renderIssueDeptFilter();
+}
+
+function renderIssueDeptFilter(){
+  const db = getDB();
+  const depts = ['all', ...new Set(db.employees.map(e=>e.unitProcess).filter(Boolean))];
+  const el = document.getElementById('issue-dept-filter');
+  el.innerHTML = depts.map(d=>`<div class="filter-pill${d===issueDeptFilter?' active':''}" onclick="setIssueDeptFilter('${d}')">${d==='all'?'All Departments':d}</div>`).join('');
+}
+
+function setIssueDeptFilter(d){
+  issueDeptFilter = d;
+  renderIssueDeptFilter();
+  renderIssueEmployeeList();
+}
+
+function filterIssueEmployees(q){
+  renderIssueEmployeeList(q);
+}
+
+function renderIssueEmployeeList(search=''){
+  const db = getDB();
+  let emps = db.employees;
+  if(issueDeptFilter!=='all') emps=emps.filter(e=>e.unitProcess===issueDeptFilter);
+  if(search) emps=emps.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())||( e.employeeNumber&&e.employeeNumber.toLowerCase().includes(search.toLowerCase())));
+  const el = document.getElementById('issue-emp-list');
+  if(!emps.length){ el.innerHTML='<div style="padding:24px;text-align:center;color:var(--muted)">No employees found<br><span style="font-size:12px">Add employees in Admin</span></div>'; return; }
+  el.innerHTML = emps.map(e=>`
+    <div class="list-item" onclick="selectIssueEmployee('${e.id}')">
+      <div class="list-item-icon" style="background:rgba(59,130,246,.1);font-size:22px">👷</div>
+      <div class="list-item-body">
+        <div class="list-item-title">${e.name}</div>
+        <div class="list-item-sub">${e.unitProcess||'—'} · ${e.designation||'—'} ${e.employeeNumber?'· #'+e.employeeNumber:''}</div>
+      </div>
+      <div style="color:var(--blue);font-size:20px">›</div>
+    </div>`).join('');
+}
+
+function selectIssueEmployee(id){
+  const db = getDB();
+  issueSelectedEmp = db.employees.find(e=>e.id===id);
+  if(!issueSelectedEmp) return;
+  issueSelectedItems = {};
+  document.getElementById('issue-step-1').style.display='none';
+  document.getElementById('issue-step-2').style.display='';
+
+  // Employee card
+  document.getElementById('issue-emp-card').innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px">
+      <div style="width:48px;height:48px;border-radius:12px;background:rgba(59,130,246,.15);display:flex;align-items:center;justify-content:center;font-size:26px">👷</div>
+      <div>
+        <div style="font-size:17px;font-weight:700">${issueSelectedEmp.name}</div>
+        <div style="font-size:13px;color:var(--muted)">${issueSelectedEmp.unitProcess||'—'} · ${issueSelectedEmp.designation||'—'}</div>
+        ${issueSelectedEmp.employeeNumber?`<div style="font-size:12px;color:var(--textDim)">#${issueSelectedEmp.employeeNumber}</div>`:''}
+      </div>
+    </div>`;
+
+  issueCatFilter = 'all';
+  renderIssueCatFilter();
+  renderIssuePPEList();
+}
+
+function renderIssueCatFilter(){
+  const db = getDB();
+  const cats = ['all', ...new Set(db.ppeItems.map(p=>p.category).filter(Boolean))];
+  const el = document.getElementById('issue-cat-filter');
+  el.innerHTML = cats.map(c=>`<div class="filter-pill${c===issueCatFilter?' active':''}" onclick="setIssueCatFilter('${c}')">${c==='all'?'All':CAT_EMOJI[c]||'📦'+' '+c}</div>`).join('');
+}
+
+function setIssueCatFilter(c){
+  issueCatFilter = c;
+  renderIssueCatFilter();
+  renderIssuePPEList();
+}
+
+function renderIssuePPEList(){
+  const db = getDB();
+  let items = db.ppeItems;
+  if(issueCatFilter!=='all') items=items.filter(p=>p.category===issueCatFilter);
+  const el = document.getElementById('issue-ppe-list');
+  if(!items.length){ el.innerHTML='<div style="padding:24px;text-align:center;color:var(--muted)">No PPE items found<br><span style="font-size:12px">Add items in Admin</span></div>'; return; }
+  el.innerHTML = items.map(p=>{
+    const stock = currentStock(p.id,db);
+    const sel = issueSelectedItems[p.id];
+    const isSelected = !!sel;
+    const color = CAT_COLORS[p.category]||'#6B7280';
+    return `
+    <div class="ppe-select-item${isSelected?' selected':''}" id="ppe-sel-${p.id}" onclick="toggleIssuePPE('${p.id}')">
+      <div style="width:40px;height:40px;border-radius:10px;background:${color}22;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">${CAT_EMOJI[p.category]||'📦'}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:14px;font-weight:600">${p.name}</div>
+        <div style="font-size:11px;color:var(--muted)">${p.spec?p.spec.slice(0,50)+(p.spec.length>50?'...':''):p.category}</div>
+        <div style="font-size:11px;color:${stock<=( p.minStock||0)?'var(--red)':'var(--green)'};margin-top:2px">Stock: ${stock} ${p.unit||'each'} · ${fmtCost(p.unitCost)}</div>
+      </div>
+      ${isSelected?`
+        <div onclick="event.stopPropagation()" style="display:flex;flex-direction:column;align-items:center;gap:6px">
+          <div class="qty-ctrl">
+            <button class="qty-btn" onclick="event.stopPropagation();changeIssueQty('${p.id}',-1)">−</button>
+            <div class="qty-num">${sel.qty}</div>
+            <button class="qty-btn" onclick="event.stopPropagation();changeIssueQty('${p.id}',1)">+</button>
+          </div>
+          <div style="font-size:10px;color:var(--muted)">Old returned?</div>
+          <div class="check-toggle" style="gap:4px">
+            <button class="${sel.oldReturned===true?'yes':''}" onclick="event.stopPropagation();setOldReturned('${p.id}',true)" style="font-size:11px;padding:4px 8px">Yes</button>
+            <button class="${sel.oldReturned===false?'no':''}" onclick="event.stopPropagation();setOldReturned('${p.id}',false)" style="font-size:11px;padding:4px 8px">No</button>
+          </div>
+        </div>`:
+        `<div style="color:var(--border);font-size:24px">+</div>`}
+    </div>`;
+  }).join('');
+}
+
+function toggleIssuePPE(id){
+  if(issueSelectedItems[id]){ delete issueSelectedItems[id]; }
+  else { issueSelectedItems[id]={qty:1,oldReturned:null}; }
+  renderIssuePPEList();
+}
+function changeIssueQty(id,delta){
+  if(!issueSelectedItems[id]) return;
+  issueSelectedItems[id].qty=Math.max(1,issueSelectedItems[id].qty+delta);
+  renderIssuePPEList();
+}
+function setOldReturned(id,val){
+  if(!issueSelectedItems[id]) return;
+  issueSelectedItems[id].oldReturned=val;
+  renderIssuePPEList();
+}
+function issueGoBack(){
+  document.getElementById('issue-step-1').style.display='';
+  document.getElementById('issue-step-2').style.display='none';
+  issueSelectedEmp=null; issueSelectedItems={};
+}
+function submitIssue(){
+  const items=Object.entries(issueSelectedItems);
+  if(!issueSelectedEmp){alert('No employee selected');return;}
+  if(!items.length){alert('Please select at least one PPE item');return;}
+  const issuedBy=document.getElementById('issue-issued-by').value.trim();
+  const db=getDB();
+  const issue={
+    id:genId(), employeeId:issueSelectedEmp.id,
+    timestamp:new Date().toISOString(), issuedBy,
+    items:items.map(([ppeItemId,v])=>({ppeItemId,qty:v.qty,oldReturned:v.oldReturned}))
+  };
+  db.issues.push(issue);
+  saveDB(db);
+  const total=issueTotal(issue,db);
+  alert(`✅ PPE issued to ${issueSelectedEmp.name}\n${items.length} item(s) · ${fmtCost(total)}`);
+  navigate('home');
+}
+
+// ═══════════ STOCK ═══════════
+function renderStock(){
+  const db=getDB();
+  let items=db.ppeItems;
+  const totalVal=items.reduce((a,p)=>a+(currentStock(p.id,db)*(p.unitCost||0)),0);
+  document.getElementById('stock-sub').textContent=`${items.length} items · Value: ${fmtCost(totalVal)}`;
+
+  const cats=['all',...new Set(items.map(p=>p.category).filter(Boolean))];
+  document.getElementById('stock-cat-filter').innerHTML=cats.map(c=>`<div class="filter-pill${c===stockCatFilter?' active':''}" onclick="setStockCat('${c}')">${c==='all'?'All':( CAT_EMOJI[c]||'')+ ' '+c}</div>`).join('');
+
+  if(stockCatFilter!=='all') items=items.filter(p=>p.category===stockCatFilter);
+  items.sort((a,b)=>{
+    const aLow=currentStock(a.id,db)<=(a.minStock||0);
+    const bLow=currentStock(b.id,db)<=(b.minStock||0);
+    return bLow-aLow;
+  });
+
+  const el=document.getElementById('stock-list');
+  if(!items.length){el.innerHTML='<div style="padding:32px;text-align:center;color:var(--muted)">No PPE items yet<br><span style="font-size:12px">Add items in Admin</span></div>';return;}
+  el.innerHTML=items.map(p=>{
+    const stock=currentStock(p.id,db);
+    const min=p.minStock||0;
+    const pct=min>0?Math.min(100,(stock/Math.max(stock,min*2))*100):50;
+    const isLow=stock<=min;
+    const isOut=stock<=0;
+    const color=isOut?'var(--red)':isLow?'var(--amber)':'var(--green)';
+    const cat=p.category||'Other';
+    const catColor=CAT_COLORS[cat]||'#6B7280';
+    return `
+    <div class="list-item" onclick="openPPEDetail('${p.id}')">
+      <div class="list-item-icon" style="background:${catColor}22">${CAT_EMOJI[cat]||'📦'}</div>
+      <div class="list-item-body">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start">
+          <div class="list-item-title" style="flex:1">${p.name}</div>
+          <span class="tag ${isOut?'tag-red':isLow?'tag-amber':'tag-green'}" style="margin-left:6px">${isOut?'OUT':isLow?'LOW':'OK'}</span>
+        </div>
+        <div class="list-item-sub">${cat} · ${fmtCost(p.unitCost)} / ${p.unit||'each'}</div>
+        <div style="display:flex;align-items:center;gap:8px;margin-top:6px">
+          <div class="stock-bar" style="flex:1"><div class="stock-bar-fill" style="width:${pct}%;background:${color}"></div></div>
+          <div style="font-size:13px;font-weight:700;color:${color};font-family:var(--mono)">${stock} <span style="color:var(--muted);font-weight:400">/ min ${min}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setStockCat(c){ stockCatFilter=c; renderStock(); }
+
+function openPPEDetail(id){
+  const db=getDB();
+  const p=db.ppeItems.find(x=>x.id===id);
+  if(!p) return;
+  const stock=currentStock(p.id,db);
+  const sup=db.suppliers.find(s=>s.id===p.supplierId);
+  const recentIssues=db.issues.filter(iss=>iss.items.find(it=>it.ppeItemId===id)).slice(-5).reverse();
+  document.getElementById('ppe-detail-name').textContent=p.name;
+  document.getElementById('ppe-detail-body').innerHTML=`
+    <div style="display:flex;gap:8px;margin-bottom:14px">
+      <span class="tag tag-blue">${p.category}</span>
+      <span class="tag tag-muted">${p.unit||'each'}</span>
+    </div>
+    ${p.spec?`<div style="font-size:13px;color:var(--textDim);margin-bottom:12px;line-height:1.5">${p.spec}</div>`:''}
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px">
+      <div style="background:var(--surface2);border-radius:10px;padding:12px;text-align:center">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">CURRENT STOCK</div>
+        <div style="font-size:28px;font-weight:800;color:${stock<=(p.minStock||0)?'var(--red)':'var(--green)'};font-family:var(--mono)">${stock}</div>
+      </div>
+      <div style="background:var(--surface2);border-radius:10px;padding:12px;text-align:center">
+        <div style="font-size:11px;color:var(--muted);margin-bottom:4px">UNIT COST</div>
+        <div style="font-size:20px;font-weight:800;color:var(--amber)">${fmtCost(p.unitCost)}</div>
+      </div>
+    </div>
+    <div style="background:var(--surface2);border-radius:10px;padding:12px;margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:var(--muted)">Min Stock Level</span><span style="font-size:13px;font-weight:600">${p.minStock||0} ${p.unit||'each'}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px solid var(--border)"><span style="font-size:13px;color:var(--muted)">Supplier</span><span style="font-size:13px;font-weight:600">${sup?sup.name:'—'}</span></div>
+      <div style="display:flex;justify-content:space-between;padding:4px 0"><span style="font-size:13px;color:var(--muted)">Stock Value</span><span style="font-size:13px;font-weight:600;color:var(--amber)">${fmtCost(stock*(p.unitCost||0))}</span></div>
+    </div>
+    ${recentIssues.length?`<div style="font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:8px">Recent Issues</div>
+    ${recentIssues.map(iss=>{const emp=db.employees.find(e=>e.id===iss.employeeId);const it=iss.items.find(x=>x.ppeItemId===id);return `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px"><span>${emp?emp.name:'?'}</span><span style="color:var(--muted)">${fmtDate(iss.timestamp)}</span><span style="font-weight:600">${it?it.qty:0} ${p.unit||'each'}</span></div>`;}).join('')}`:''}`;
+  document.getElementById('ppe-detail-edit-btn').onclick=()=>{ closeModal('modal-ppe-detail'); openEditPPEModal(id); };
+  document.getElementById('modal-ppe-detail').classList.add('open');
+}
+
+// ═══════════ REPORTS ═══════════
+function setReportPeriod(el,p){
+  document.querySelectorAll('#report-period-filter .filter-pill').forEach(x=>x.classList.remove('active'));
+  el.classList.add('active');
+  reportPeriod=p==='all'?'all':parseInt(p);
+  renderReports();
+}
+
+function renderReports(){
+  const db=getDB();
+  const cutoff = reportPeriod==='all' ? new Date(0) : new Date(Date.now()-reportPeriod*86400000);
+  const issues=db.issues.filter(i=>new Date(i.timestamp)>=cutoff);
+  const el=document.getElementById('report-content');
+  if(!issues.length){el.innerHTML='<div style="padding:32px;text-align:center;color:var(--muted)">No issue data for this period</div>';return;}
+
+  const totalCost=issues.reduce((a,i)=>a+issueTotal(i,db),0);
+  const totalItems=issues.reduce((a,i)=>a+i.items.reduce((b,it)=>b+it.qty,0),0);
+
+  // Cost by item
+  const itemCosts={};
+  issues.forEach(iss=>iss.items.forEach(it=>{
+    const p=db.ppeItems.find(x=>x.id===it.ppeItemId);
+    if(!p) return;
+    if(!itemCosts[p.id]) itemCosts[p.id]={name:p.name,cost:0,qty:0,cat:p.category};
+    itemCosts[p.id].cost+=(p.unitCost||0)*it.qty;
+    itemCosts[p.id].qty+=it.qty;
+  }));
+  const topItems=Object.values(itemCosts).sort((a,b)=>b.cost-a.cost).slice(0,8);
+  const maxItemCost=topItems[0]?.cost||1;
+
+  // Cost by department
+  const deptCosts={};
+  issues.forEach(iss=>{
+    const emp=db.employees.find(e=>e.id===iss.employeeId);
+    const dept=emp?.unitProcess||'Unknown';
+    if(!deptCosts[dept]) deptCosts[dept]={cost:0,issues:0};
+    deptCosts[dept].cost+=issueTotal(iss,db);
+    deptCosts[dept].issues++;
+  });
+  const deptArr=Object.entries(deptCosts).sort((a,b)=>b[1].cost-a[1].cost);
+  const maxDept=deptArr[0]?.[1].cost||1;
+
+  // Cost by employee (top 8)
+  const empCosts={};
+  issues.forEach(iss=>{
+    const emp=db.employees.find(e=>e.id===iss.employeeId);
+    const name=emp?.name||'Unknown';
+    if(!empCosts[name]) empCosts[name]={cost:0,issues:0};
+    empCosts[name].cost+=issueTotal(iss,db);
+    empCosts[name].issues++;
+  });
+  const topEmps=Object.entries(empCosts).sort((a,b)=>b[1].cost-a[1].cost).slice(0,8);
+  const maxEmp=topEmps[0]?.[1].cost||1;
+
+  el.innerHTML=`
+    <div class="metric-grid">
+      <div class="metric-tile"><div class="metric-label">Total Cost</div><div class="metric-value" style="color:var(--amber);font-size:20px">${fmtCost(totalCost)}</div></div>
+      <div class="metric-tile"><div class="metric-label">Total Issues</div><div class="metric-value" style="color:var(--blue)">${issues.length}</div></div>
+      <div class="metric-tile"><div class="metric-label">Items Issued</div><div class="metric-value" style="color:var(--green)">${totalItems}</div></div>
+      <div class="metric-tile"><div class="metric-label">Avg per Issue</div><div class="metric-value" style="color:var(--purple);font-size:20px">${fmtCost(totalCost/(issues.length||1))}</div></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cost by PPE Item</div>
+      <div class="bar-chart">${topItems.map(it=>`
+        <div class="bar-row">
+          <div class="bar-label">${CAT_EMOJI[it.cat]||''} ${it.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(it.cost/maxItemCost*100).toFixed(1)}%;background:${CAT_COLORS[it.cat]||'var(--blue)'}">${it.qty}</div></div>
+          <div class="bar-val">${fmtCost(it.cost)}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Cost by Department</div>
+      <div class="bar-chart">${deptArr.map(([name,d])=>`
+        <div class="bar-row">
+          <div class="bar-label">${name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(d.cost/maxDept*100).toFixed(1)}%;background:var(--blue)">${d.issues} issues</div></div>
+          <div class="bar-val">${fmtCost(d.cost)}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Top Employees by Cost</div>
+      <div class="bar-chart">${topEmps.map(([name,d])=>`
+        <div class="bar-row">
+          <div class="bar-label">${name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(d.cost/maxEmp*100).toFixed(1)}%;background:var(--purple)">${d.issues}x</div></div>
+          <div class="bar-val">${fmtCost(d.cost)}</div>
+        </div>`).join('')}
+      </div>
+    </div>`;
+}
+
+// ═══════════ ADMIN ═══════════
+function renderAdmin(){
+  const db=getDB();
+  const url=getServerUrl();
+  document.getElementById('admin-srv-url').value=url;
+  document.getElementById('admin-srv-status').innerHTML=url?`<span style="color:var(--green)">● ${url.replace('https://','').slice(0,30)}</span>`:'<span style="color:var(--red)">● Not set</span>';
+
+  // Unit processes
+  renderAdminList('admin-units-list', db.unitProcesses||[], u=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <span style="font-size:14px">🏭 ${u.name}</span>
+      <button onclick="adminDeleteUnit('${u.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:18px">×</button>
+    </div>`,'No unit processes yet');
+
+  // Employees
+  renderAdminList('admin-emp-list', db.employees||[], e=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">👷 ${e.name}</div><div style="font-size:11px;color:var(--muted)">${e.unitProcess||'—'} · ${e.designation||'—'}</div></div>
+      <div style="display:flex;gap:6px">
+        <button onclick="openEditEmployeeModal('${e.id}')" style="background:none;border:none;color:var(--blue);cursor:pointer;font-size:14px">✏️</button>
+        <button onclick="adminDeleteEmployee('${e.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:18px">×</button>
+      </div>
+    </div>`,'No employees yet');
+
+  // PPE Items
+  renderAdminList('admin-ppe-list', db.ppeItems||[], p=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">${CAT_EMOJI[p.category]||'📦'} ${p.name}</div><div style="font-size:11px;color:var(--muted)">${p.category||'—'} · ${fmtCost(p.unitCost)}</div></div>
+      <div style="display:flex;gap:6px">
+        <button onclick="openEditPPEModal('${p.id}')" style="background:none;border:none;color:var(--blue);cursor:pointer;font-size:14px">✏️</button>
+        <button onclick="adminDeletePPE('${p.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:18px">×</button>
+      </div>
+    </div>`,'No PPE items yet');
+
+  // Suppliers
+  renderAdminList('admin-supplier-list', db.suppliers||[], s=>`
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><div style="font-size:13px;font-weight:600">🚚 ${s.name}</div><div style="font-size:11px;color:var(--muted)">${s.contact||''} ${s.phone?'· '+s.phone:''}</div></div>
+      <div style="display:flex;gap:6px">
+        <button onclick="openEditSupplierModal('${s.id}')" style="background:none;border:none;color:var(--blue);cursor:pointer;font-size:14px">✏️</button>
+        <button onclick="adminDeleteSupplier('${s.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:18px">×</button>
+      </div>
+    </div>`,'No suppliers yet');
+}
+
+function renderAdminList(elId, arr, renderFn, emptyMsg){
+  const el=document.getElementById(elId);
+  if(!el) return;
+  el.innerHTML=arr.length?arr.map(renderFn).join(''):`<div style="color:var(--muted);font-size:13px">${emptyMsg}</div>`;
+}
+
+// ── Unit Processes ──
+function adminAddUnit(){
+  const name=document.getElementById('admin-new-unit').value.trim();
+  if(!name) return;
+  const db=getDB();
+  if(!db.unitProcesses) db.unitProcesses=[];
+  db.unitProcesses.push({id:genId(),name});
+  saveDB(db);
+  document.getElementById('admin-new-unit').value='';
+  renderAdmin();
+}
+function adminDeleteUnit(id){
+  if(!confirm('Delete this unit process?')) return;
+  const db=getDB(); db.unitProcesses=(db.unitProcesses||[]).filter(u=>u.id!==id); saveDB(db); renderAdmin();
+}
+
+// ── Employees ──
+function openAddEmployeeModal(){
+  document.getElementById('emp-modal-title').textContent='Add Employee';
+  document.getElementById('emp-edit-id').value='';
+  document.getElementById('emp-name').value='';
+  document.getElementById('emp-number').value='';
+  document.getElementById('emp-designation').value='';
+  populateUnitSelect('emp-unit','');
+  document.getElementById('modal-add-employee').classList.add('open');
+}
+function openEditEmployeeModal(id){
+  const db=getDB(); const e=db.employees.find(x=>x.id===id); if(!e) return;
+  document.getElementById('emp-modal-title').textContent='Edit Employee';
+  document.getElementById('emp-edit-id').value=id;
+  document.getElementById('emp-name').value=e.name;
+  document.getElementById('emp-number').value=e.employeeNumber||'';
+  document.getElementById('emp-designation').value=e.designation||'';
+  populateUnitSelect('emp-unit',e.unitProcess);
+  document.getElementById('modal-add-employee').classList.add('open');
+}
+function populateUnitSelect(selId, current){
+  const db=getDB(); const sel=document.getElementById(selId);
+  sel.innerHTML='<option value="">— Select Department —</option>';
+  (db.unitProcesses||[]).forEach(u=>{ const o=document.createElement('option'); o.value=u.name; o.textContent=u.name; if(u.name===current) o.selected=true; sel.appendChild(o); });
+}
+function saveEmployee(){
+  const name=document.getElementById('emp-name').value.trim();
+  if(!name){alert('Please enter a name');return;}
+  const db=getDB(); const editId=document.getElementById('emp-edit-id').value;
+  const emp={id:editId||genId(),name,employeeNumber:document.getElementById('emp-number').value.trim(),unitProcess:document.getElementById('emp-unit').value,designation:document.getElementById('emp-designation').value.trim()};
+  if(editId){ db.employees=db.employees.map(e=>e.id===editId?emp:e); }
+  else { db.employees.push(emp); }
+  saveDB(db); closeModal('modal-add-employee'); renderAdmin();
+}
+function adminDeleteEmployee(id){
+  if(!confirm('Delete this employee?')) return;
+  const db=getDB(); db.employees=db.employees.filter(e=>e.id!==id); saveDB(db); renderAdmin();
+}
+
+// ── PPE Items ──
+function openAddPPEModal(){
+  document.getElementById('ppe-modal-title').textContent='Add PPE Item';
+  document.getElementById('ppe-edit-id').value='';
+  ['ppe-name','ppe-spec','ppe-cost','ppe-min-stock','ppe-current-stock'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('ppe-category').value='Head';
+  document.getElementById('ppe-unit').value='each';
+  populateSupplierSelect('ppe-supplier','');
+  document.getElementById('modal-add-ppe').classList.add('open');
+}
+function openEditPPEModal(id){
+  const db=getDB(); const p=db.ppeItems.find(x=>x.id===id); if(!p) return;
+  document.getElementById('ppe-modal-title').textContent='Edit PPE Item';
+  document.getElementById('ppe-edit-id').value=id;
+  document.getElementById('ppe-name').value=p.name;
+  document.getElementById('ppe-spec').value=p.spec||'';
+  document.getElementById('ppe-category').value=p.category||'Other';
+  document.getElementById('ppe-unit').value=p.unit||'each';
+  document.getElementById('ppe-cost').value=p.unitCost||'';
+  document.getElementById('ppe-min-stock').value=p.minStock||'';
+  document.getElementById('ppe-current-stock').value=p.currentStock||'';
+  populateSupplierSelect('ppe-supplier',p.supplierId);
+  document.getElementById('modal-add-ppe').classList.add('open');
+}
+function savePPEItem(){
+  const name=document.getElementById('ppe-name').value.trim();
+  if(!name){alert('Please enter item name');return;}
+  const db=getDB(); const editId=document.getElementById('ppe-edit-id').value;
+  const item={
+    id:editId||genId(), name,
+    category:document.getElementById('ppe-category').value,
+    spec:document.getElementById('ppe-spec').value.trim(),
+    unit:document.getElementById('ppe-unit').value,
+    unitCost:parseFloat(document.getElementById('ppe-cost').value)||0,
+    minStock:parseInt(document.getElementById('ppe-min-stock').value)||0,
+    currentStock:parseInt(document.getElementById('ppe-current-stock').value)||0,
+    supplierId:document.getElementById('ppe-supplier').value||null,
+  };
+  if(editId){ db.ppeItems=db.ppeItems.map(p=>p.id===editId?item:p); }
+  else { db.ppeItems.push(item); }
+  saveDB(db); closeModal('modal-add-ppe'); renderAdmin(); renderStock();
+}
+function adminDeletePPE(id){
+  if(!confirm('Delete this PPE item?')) return;
+  const db=getDB(); db.ppeItems=db.ppeItems.filter(p=>p.id!==id); saveDB(db); renderAdmin();
+}
+
+// ── Suppliers ──
+function populateSupplierSelect(selId, currentId){
+  const db=getDB(); const sel=document.getElementById(selId); if(!sel) return;
+  sel.innerHTML='<option value="">— None —</option>';
+  (db.suppliers||[]).forEach(s=>{ const o=document.createElement('option'); o.value=s.id; o.textContent=s.name; if(s.id===currentId) o.selected=true; sel.appendChild(o); });
+}
+function openAddSupplierModal(){
+  document.getElementById('sup-modal-title').textContent='Add Supplier';
+  document.getElementById('sup-edit-id').value='';
+  ['sup-name','sup-contact','sup-phone','sup-email','sup-address','sup-notes'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('modal-add-supplier').classList.add('open');
+}
+function openEditSupplierModal(id){
+  const db=getDB(); const s=db.suppliers.find(x=>x.id===id); if(!s) return;
+  document.getElementById('sup-modal-title').textContent='Edit Supplier';
+  document.getElementById('sup-edit-id').value=id;
+  document.getElementById('sup-name').value=s.name||'';
+  document.getElementById('sup-contact').value=s.contact||'';
+  document.getElementById('sup-phone').value=s.phone||'';
+  document.getElementById('sup-email').value=s.email||'';
+  document.getElementById('sup-address').value=s.address||'';
+  document.getElementById('sup-notes').value=s.notes||'';
+  document.getElementById('modal-add-supplier').classList.add('open');
+}
+function saveSupplier(){
+  const name=document.getElementById('sup-name').value.trim();
+  if(!name){alert('Please enter supplier name');return;}
+  const db=getDB(); const editId=document.getElementById('sup-edit-id').value;
+  const sup={id:editId||genId(),name,contact:document.getElementById('sup-contact').value.trim(),phone:document.getElementById('sup-phone').value.trim(),email:document.getElementById('sup-email').value.trim(),address:document.getElementById('sup-address').value.trim(),notes:document.getElementById('sup-notes').value.trim()};
+  if(editId){ db.suppliers=db.suppliers.map(s=>s.id===editId?sup:s); }
+  else { db.suppliers.push(sup); }
+  saveDB(db); closeModal('modal-add-supplier'); renderAdmin();
+}
+function adminDeleteSupplier(id){
+  if(!confirm('Delete this supplier?')) return;
+  const db=getDB(); db.suppliers=db.suppliers.filter(s=>s.id!==id); saveDB(db); renderAdmin();
+}
+
+// ── Receive Stock ──
+let recvItemCount=0;
+function openReceiveStockModal(){
+  recvItemCount=0;
+  document.getElementById('recv-supplier').innerHTML='<option value="">— Select —</option>';
+  const db=getDB();
+  (db.suppliers||[]).forEach(s=>{ const o=document.createElement('option');o.value=s.id;o.textContent=s.name;document.getElementById('recv-supplier').appendChild(o); });
+  document.getElementById('recv-invoice').value='';
+  document.getElementById('recv-by').value='';
+  document.getElementById('recv-items-list').innerHTML='';
+  addReceiveItem();
+  document.getElementById('modal-receive-stock').classList.add('open');
+}
+function addReceiveItem(){
+  recvItemCount++;
+  const db=getDB();
+  const div=document.createElement('div');
+  div.style.cssText='display:flex;gap:8px;margin-bottom:8px;align-items:center';
+  div.innerHTML=`
+    <select class="form-select" style="flex:2" id="recv-item-${recvItemCount}">
+      <option value="">Select PPE item...</option>
+      ${(db.ppeItems||[]).map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}
+    </select>
+    <input class="form-input" style="flex:1;min-width:60px" id="recv-qty-${recvItemCount}" type="number" placeholder="Qty" inputmode="numeric">
+    <input class="form-input" style="flex:1;min-width:70px" id="recv-cost-${recvItemCount}" type="number" placeholder="Cost" inputmode="decimal" step="0.01">`;
+  document.getElementById('recv-items-list').appendChild(div);
+}
+function submitReceiveStock(){
+  const db=getDB();
+  const items=[];
+  for(let i=1;i<=recvItemCount;i++){
+    const ppeItemId=document.getElementById('recv-item-'+i)?.value;
+    const qty=parseInt(document.getElementById('recv-qty-'+i)?.value||0);
+    const cost=parseFloat(document.getElementById('recv-cost-'+i)?.value||0);
+    if(ppeItemId&&qty>0) items.push({ppeItemId,qty,unitCost:cost});
+  }
+  if(!items.length){alert('Add at least one item');return;}
+  const receipt={id:genId(),timestamp:new Date().toISOString(),supplierId:document.getElementById('recv-supplier').value,invoiceNum:document.getElementById('recv-invoice').value.trim(),receivedBy:document.getElementById('recv-by').value.trim(),items};
+  db.stockReceipts.push(receipt);
+  saveDB(db); closeModal('modal-receive-stock'); renderStock(); renderAdmin();
+  alert(`✅ Stock received — ${items.length} item(s)`);
+}
+
+// ── Stock Take ──
+function openStockTakeModal(){
+  const db=getDB();
+  document.getElementById('st-conducted-by').value='';
+  document.getElementById('st-notes').value='';
+  const list=document.getElementById('st-items-list');
+  list.innerHTML=db.ppeItems.map(p=>{
+    const cur=currentStock(p.id,db);
+    return `<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div style="flex:1"><div style="font-size:13px;font-weight:600">${p.name}</div><div style="font-size:11px;color:var(--muted)">System: ${cur} ${p.unit||'each'}</div></div>
+      <input class="form-input" id="st-count-${p.id}" type="number" placeholder="Counted" inputmode="numeric" style="width:90px;padding:8px 10px;font-size:14px">
+    </div>`;
+  }).join('');
+  document.getElementById('modal-stock-take').classList.add('open');
+}
+function submitStockTake(){
+  const db=getDB();
+  const items=db.ppeItems.map(p=>{
+    const counted=document.getElementById('st-count-'+p.id)?.value;
+    const cur=currentStock(p.id,db);
+    return {ppeItemId:p.id,counted:counted!==''&&counted!=null?parseInt(counted):null,system:cur,variance:counted!==''&&counted!=null?parseInt(counted)-cur:null};
+  }).filter(i=>i.counted!=null);
+  if(!items.length){alert('Enter at least one count');return;}
+  const take={id:genId(),timestamp:new Date().toISOString(),conductedBy:document.getElementById('st-conducted-by').value.trim(),notes:document.getElementById('st-notes').value.trim(),items};
+  db.stockTakes.push(take);
+  saveDB(db); closeModal('modal-stock-take'); renderStock();
+  const variances=items.filter(i=>i.variance!==0&&i.variance!=null);
+  alert(`✅ Stock take recorded\n${items.length} items counted\n${variances.length} variance(s) found`);
+}
+
+// ── Issue Detail ──
+function openIssueDetail(id){
+  const db=getDB();
+  const iss=db.issues.find(i=>i.id===id); if(!iss) return;
+  const emp=db.employees.find(e=>e.id===iss.employeeId);
+  const total=issueTotal(iss,db);
+  document.getElementById('issue-detail-body').innerHTML=`
+    <div style="background:var(--surface2);border-radius:10px;padding:14px;margin-bottom:12px">
+      <div style="font-size:16px;font-weight:700">${emp?emp.name:'Unknown'}</div>
+      <div style="font-size:13px;color:var(--muted)">${emp?emp.unitProcess:''} · ${emp?emp.designation:''}</div>
+      <div style="font-size:12px;color:var(--textDim);margin-top:4px">${fmtDateTime(iss.timestamp)} · Issued by: ${iss.issuedBy||'—'}</div>
+    </div>
+    ${iss.items.map(it=>{
+      const p=db.ppeItems.find(x=>x.id===it.ppeItemId);
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)">
+        <div><div style="font-size:14px;font-weight:600">${p?p.name:'Unknown item'}</div>
+        <div style="font-size:12px;color:var(--muted)">Old returned: ${it.oldReturned===true?'✅ Yes':it.oldReturned===false?'❌ No':'Not recorded'}</div></div>
+        <div style="text-align:right"><div style="font-size:14px;font-weight:700">×${it.qty}</div><div style="font-size:12px;color:var(--amber)">${fmtCost((p?.unitCost||0)*it.qty)}</div></div>
+      </div>`;
+    }).join('')}
+    <div style="display:flex;justify-content:flex-end;margin-top:10px"><div style="font-size:16px;font-weight:700;color:var(--amber)">Total: ${fmtCost(total)}</div></div>`;
+  document.getElementById('modal-issue-detail').classList.add('open');
+}
+
+// ═══════════ SERVER SYNC ═══════════
+function getServerUrl(){ return (localStorage.getItem('ppe_server_url')||'').trim(); }
+function setServerUrl(url){ localStorage.setItem('ppe_server_url',url.trim().replace(/\/+$/,'')); }
+function showToast(msg,color){
+  const el=document.getElementById('sync-toast');
+  el.textContent=msg; el.style.color=color||'var(--text)'; el.style.opacity='1';
+  clearTimeout(el._t); el._t=setTimeout(()=>el.style.opacity='0',2500);
+}
+let _syncTimeout;
+function scheduleSyncToServer(){ clearTimeout(_syncTimeout); _syncTimeout=setTimeout(syncToServer,2000); }
+async function syncToServer(){
+  const url=getServerUrl(); if(!url) return;
+  const db=getDB();
+  try{
+    await fetch(url+'/sync',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(db)});
+    showToast('✅ Synced','var(--green)');
+  }catch(e){ showToast('⚠ Sync failed','var(--amber)'); }
+}
+async function pullFromServer(){
+  const url=getServerUrl(); if(!url) return;
+  try{
+    const res=await fetch(url+'/pull'); if(!res.ok) throw new Error('Pull failed');
+    const remote=await res.json();
+    function mergeById(a,b){ const m={}; [...(a||[]),...(b||[])].forEach(x=>{if(x?.id)m[x.id]=x;}); return Object.values(m); }
+    const merged={
+      employees:mergeById(getDB().employees,remote.employees),
+      unitProcesses:mergeById(getDB().unitProcesses,remote.unitProcesses),
+      ppeItems:mergeById(getDB().ppeItems,remote.ppeItems),
+      suppliers:mergeById(getDB().suppliers,remote.suppliers),
+      issues:mergeById(getDB().issues,remote.issues),
+      stockTakes:mergeById(getDB().stockTakes,remote.stockTakes),
+      stockReceipts:mergeById(getDB().stockReceipts,remote.stockReceipts),
+    };
+    localStorage.setItem('ppe_db',JSON.stringify(merged));
+    showToast('✅ Data pulled','var(--green)');
+    renderHome();
+  }catch(e){ showToast('⚠ Pull failed: '+e.message,'var(--amber)'); }
+}
+function adminSaveServer(){
+  const url=document.getElementById('admin-srv-url').value.trim().replace(/\/+$/,'');
+  setServerUrl(url); renderAdmin();
+  if(url) pullFromServer();
+}
+async function adminTestServer(){
+  const url=getServerUrl(); if(!url){alert('No URL set');return;}
+  try{ const r=await fetch(url+'/health'); const d=await r.json(); alert('✅ Connected: '+d.service); }
+  catch(e){ alert('❌ Failed: '+e.message); }
+}
+function adminPull(){ pullFromServer().then(()=>renderAdmin()); }
+function adminPush(){ syncToServer(); }
+
+// ═══════════ DATA ═══════════
+function exportData(){
+  const db=getDB();
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+  a.download='ppe_data_'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+}
+function importData(){
+  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader(); r.onload=ev=>{
+      try{ const d=JSON.parse(ev.target.result); localStorage.setItem('ppe_db',JSON.stringify(d)); renderHome(); alert('✅ Data imported'); }
+      catch(err){ alert('Invalid file'); }
+    }; r.readAsText(f);
+  }; inp.click();
+}
+
+// ═══════════ MODAL HELPERS ═══════════
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+document.querySelectorAll('.modal-overlay').forEach(m=>m.addEventListener('click',function(e){ if(e.target===this) closeModal(this.id); }));
+
+// ═══════════ INIT ═══════════
+function init(){
+  document.getElementById('home-date').textContent=new Date().toLocaleDateString('en-ZA',{weekday:'short',day:'2-digit',month:'short',year:'numeric'});
+  const url=getServerUrl();
+  if(url) pullFromServer().catch(()=>{});
+  renderHome();
+}
+init();
+</script>
+</body>
+</html>
